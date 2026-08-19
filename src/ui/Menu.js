@@ -1,0 +1,50 @@
+export class Menu {
+  constructor(sim) {
+    this.sim = sim;
+    this.el = document.getElementById('menu');
+    this.open_ = false;
+    this.sens = document.getElementById('sens');
+    this.camdist = document.getElementById('camdist');
+    this.invertY = document.getElementById('invertY');
+
+    this.sens.addEventListener('input', () => {
+      this.sim.settings.sensitivity = parseFloat(this.sens.value);
+    });
+    this.camdist.addEventListener('input', () => {
+      this.sim.settings.cameraDistance = parseFloat(this.camdist.value);
+    });
+    this.invertY.addEventListener('change', () => {
+      this.sim.settings.invertY = this.invertY.checked;
+    });
+
+    const ctrl = document.getElementById('menu-controls');
+    const rows = [
+      ['W A S D', 'Move'],
+      ['MOUSE / DRAG', 'Camera'],
+      ['SHIFT', 'Run'],
+      ['SPACE', 'Jump'],
+      ['E', 'Interact'],
+      ['M', 'City map'],
+      ['R', 'Rain'],
+      ['T', 'Time speed'],
+      ['A', 'Audio'],
+      ['ESC', 'Menu']
+    ];
+    ctrl.innerHTML = rows.map(([k, v]) => '<div><b>' + k + '</b>' + v + '</div>').join('');
+    document.getElementById('menu-resume').addEventListener('click', () => this.close());
+  }
+
+  open() {
+    this.open_ = true;
+    this.el.classList.remove('hidden');
+  }
+
+  close() {
+    this.open_ = false;
+    this.el.classList.add('hidden');
+  }
+
+  toggle() {
+    this.open_ ? this.close() : this.open();
+  }
+}

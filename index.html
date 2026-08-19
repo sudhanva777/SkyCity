@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#05070d" />
+  <title>TYPE II — EUTOPIA</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <div id="game"></div>
+
+    <div id="loading">
+      <div id="loading-inner">
+        <div id="loading-title">TYPE II — EUTOPIA</div>
+        <div id="loading-bar"><div id="loading-fill"></div></div>
+        <div id="loading-sub">INITIALIZING CIVILIZATION</div>
+      </div>
+    </div>
+
+    <div id="intro" class="hidden">
+      <div id="intro-title">EUTOPIA</div>
+      <div id="intro-sub">A CIVILIZATION THAT HAS REACHED THE STELLAR-ENERGY ERA</div>
+      <div id="intro-skip">CLICK TO SKIP</div>
+    </div>
+
+    <div class="hud" id="clock"><b>DAY 1 · 09:00</b><span>LOCAL SOLAR TIME</span></div>
+    <div class="hud" id="place">CIVILIZATION CORE</div>
+    <div class="hud" id="fps">60 FPS</div>
+    <div class="hud" id="hint"></div>
+
+    <div class="hud" id="tools">
+      <button id="btn-rain" title="Rain [R]">WEATHER</button>
+      <button id="btn-time" title="Time speed [T]">TIME ×1</button>
+      <button id="btn-audio" title="Audio [A]">AUDIO ON</button>
+      <button id="btn-help" title="Controls [H]">HELP</button>
+    </div>
+
+    <div id="minimap-wrap" class="hidden">
+      <canvas id="minimap" width="320" height="320"></canvas>
+      <div id="minimap-title">CITY MAP — [M]</div>
+    </div>
+
+    <div id="panel" class="hidden"></div>
+
+    <div id="menu" class="hidden">
+      <div id="menu-box">
+        <h1>EUTOPIA</h1>
+        <h2>TYPE II CIVILIZATION · OPEN WORLD</h2>
+        <div id="menu-controls"></div>
+        <div id="menu-settings">
+          <label>MOUSE SENSITIVITY <input id="sens" type="range" min="0.4" max="2.4" step="0.1" value="1" /></label>
+          <label>CAMERA DISTANCE <input id="camdist" type="range" min="3" max="10" step="0.5" value="6" /></label>
+          <label>INVERT Y <input id="invertY" type="checkbox" /></label>
+        </div>
+        <button id="menu-resume">RETURN TO THE CITY</button>
+      </div>
+    </div>
+
+    <div id="touch-ui">
+      <div id="joy"><div id="joyknob"></div></div>
+      <div id="touch-btns">
+        <button id="btn-jump" class="tbtn">JUMP</button>
+        <button id="btn-interact" class="tbtn">E</button>
+        <button id="btn-sprint" class="tbtn">RUN</button>
+        <button id="btn-map" class="tbtn">MAP</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </div>
+</body>
+</html>
