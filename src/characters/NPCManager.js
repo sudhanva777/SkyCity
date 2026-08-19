@@ -146,14 +146,18 @@ export class NPCManager {
     const s = new THREE.Vector3();
     const q1 = new THREE.Quaternion();
 
+    const slowFrame = this.frame % 4 === 0;
     for (const item of sorted) {
       const npc = item.npc;
       const full = item.d < 130 && npc.full;
       if (npc.char.group.visible !== full) npc.char.group.visible = full;
-      npc.update(dt, hours, this.sim.collision, full);
+      if (item.d > 700) {
+        if (!slowFrame) continue;
+        npc.update(dt * 4, hours, this.sim.collision, full);
+      } else {
+        npc.update(dt, hours, this.sim.collision, full);
+      }
     }
-
-    const slowFrame = this.frame % 4 === 0;
     for (const item of sorted) {
       const npc = item.npc;
       if (npc.char.group.visible) {

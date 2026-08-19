@@ -1,4 +1,5 @@
 import { Engine } from './engine/Engine.js';
+import { WorldManager } from './core/WorldManager.js';
 import { createType2World } from './world/Type2World.js';
 import { HUD } from './ui/HUD.js';
 import { InfoPanel } from './ui/InfoPanel.js';
@@ -28,6 +29,9 @@ export class App {
       isMobile: this._mobile(),
       progress: this._progress
     });
+    this.worldManager = new WorldManager();
+    this.worldManager.register(this.world);
+    this.worldManager.activate(this.world);
     this.sim = this.world.sim;
     this.sim.ui.app = this;
     this.world.intro = true;
@@ -146,7 +150,7 @@ export class App {
     window.removeEventListener('pointerdown', this._audioInit);
     window.removeEventListener('keydown', this._audioInit);
     this.engine.stop();
-    this.world.dispose();
+    this.worldManager.disposeAll();
     this.audio.dispose();
     this.engine.dispose();
   }

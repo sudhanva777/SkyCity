@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { World } from '../core/World.js';
 import { TimeSystem } from '../core/TimeSystem.js';
 import { CollisionWorld } from '../core/Collision.js';
 import { WorldFrame } from '../core/worldframe.js';
 import { AssetManager } from '../engine/AssetManager.js';
+import { buildZones } from './zones.js';
 import { Sky } from '../environment/Sky.js';
 import { DysonSwarm } from '../environment/DysonSwarm.js';
 import { OrbitalSystem } from '../environment/OrbitalSystem.js';
@@ -171,19 +173,16 @@ export async function loadType2World(engine, options = {}) {
   return world;
 }
 
-export class Type2World {
+export class Type2World extends World {
   constructor(engine, options = {}) {
+    super(TYPE2_WORLD_META);
     this.engine = engine;
     this.options = options;
-    this.metadata = Object.assign({}, TYPE2_WORLD_META);
     this.frame = new WorldFrame(
       new THREE.Vector3(TYPE2_WORLD_META.origin.x, TYPE2_WORLD_META.origin.y, TYPE2_WORLD_META.origin.z),
       1
     );
     this.assets = new AssetManager(engine.scene);
-    this.loaded = false;
-    this.active = false;
-    this.paused = false;
     this.intro = false;
 
     this.time = new TimeSystem(12, 21.5);
@@ -232,6 +231,14 @@ export class Type2World {
 
   _progress(p, label) {
     if (this.options.progress) this.options.progress(p, label);
+  }
+
+  get zones() {
+    return this._zones || { zones: [], zoneAt: () => ({ id: 'outskirts', name: 'Outskirts', type: 'wild', x: 0, z: 0, r: 0 }) };
+  }
+
+  zoneAt(x, z) {
+    return this.zones.zoneAt(x, z);
   }
 
   toUniverse(p, out) {
@@ -341,6 +348,9 @@ export class Type2World {
 
       this._progress(0.9, 'AUTOMATION SYSTEMS DEPLOYED');
 
+      this.vehicles = this.cars;
+      this._zones = buildZones(this.city.districtList);
+
       this.loaded = true;
       resolve(this);
     });
@@ -351,9 +361,11 @@ export class Type2World {
       console.warn('[TYPE2] initialize() before load() — call load() first.');
       return;
     }
+    if (this.initialized) return;
     this.interactables = [...this.city.interactableList(), ...this.reg];
     this.activeInteractables = this.interactables;
     this._progress(0.97, 'INTERFACE READY');
+    this.initialized = true;
   }
 
   bindUI(ui) {
@@ -369,6 +381,10 @@ export class Type2World {
     this.intro = false;
     this.mode = 'play';
     this.paused = false;
+  }
+
+  deactivate() {
+    this.active = false;
   }
 
   pause() {
@@ -389,11 +405,16 @@ export class Type2World {
     this.unload();
     this.assets.disposeAll();
     this.collision.clear();
+    for (const car of this.cars || []) {
+      if (car && car.dispose) car.dispose();
+    }
     this.interactables = [];
     this.activeInteractables = [];
     this.hintItem = null;
     this.cars = [];
+    this.vehicles = [];
     this.reg = [];
+    this.initialized = false;
   }
 
   refreshPlayer() {

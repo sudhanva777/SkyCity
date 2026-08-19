@@ -82,6 +82,21 @@ export class FlyingCar {
     this.occupied = false;
   }
 
+  dispose() {
+    this.scene.remove(this.group);
+    this.group.traverse((o) => {
+      if (o.geometry) o.geometry.dispose();
+      const m = o.material;
+      if (m) {
+        const list = Array.isArray(m) ? m : [m];
+        for (const mm of list) mm.dispose();
+      }
+    });
+    this.group = null;
+    this.body = null;
+    this.thrusters = [];
+  }
+
   get speedKmh() {
     return Math.abs(this.vel) * 3.6;
   }
