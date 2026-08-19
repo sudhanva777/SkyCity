@@ -98,6 +98,19 @@ export class NPC {
     }
   }
 
+  _pathClear(x0, z0, x1, z1) {
+    for (let i = 0; i <= 6; i++) {
+      const t = i / 6;
+      const x = x0 + (x1 - x0) * t;
+      const z = z0 + (z1 - z0) * t;
+      const cd = Math.abs(Math.hypot(x, z) - 1350);
+      if (cd < 80) return false;
+      if (Math.hypot(x + 672, z - 672) < 235) return false;
+      if (this._waterDanger(x, z) > 0.3) return false;
+    }
+    return true;
+  }
+
   _nearestDistrict() {
     let best = 'core', bd = Infinity;
     for (const d of this.cityDistricts) {
@@ -114,21 +127,46 @@ export class NPC {
     this.cityDistricts = list;
   }
 
-  _pathClear(x0, z0, x1, z1) {
-    for (let i = 0; i <= 6; i++) {
-      const t = i / 6;
-      const x = x0 + (x1 - x0) * t;
-      const z = z0 + (z1 - z0) * t;
-      const cd = Math.abs(Math.hypot(x, z) - 1350);
-      if (cd < 80) return false;
-      if (Math.hypot(x + 672, z - 672) < 235) return false;
-    }
-    return true;
+  watch(duration) {
+    this.watchTimer = duration;
   }
 
-  update(dt, hours, collision) {
+  _waterDanger(x, z) {
+    if (!this.sim.waterLevelAt) return 0;
+    const w = this.sim.waterLevelAt(x, z);
+    if (w === -Infinity) return 0;
+    const g = this.sim.getGround(x, z);
+    return w > g + 0.2 ? w - g : 0;
+  }
+
+  update(dt, hours, collision, full) {
     this.elapsed += dt;
     this.stateTimer -= dt;
+
+    if (this.watchTimer > 0) {
+      this.watchTimer -= dt;
+      this.state = 'watch';
+      if (full) {
+        this.char.group.rotation.x = THREE.MathUtils.damp(this.char.group.rotation.x, 0.3, 3, dt);
+      }
+      this.char.animate(dt, 0, this.elapsed, false);
+      const ground = this.sim.getGround(this.pos.x, this.pos.z);
+      this.pos.y = ground;
+      this.char.group.position.copy(this.pos);
+      this.char.group.rotation.y = this.heading;
+      return;
+    }
+    this.char.group.rotation.x = 0;
+
+    if (this.hiddenUntil > 0) {
+      this.hiddenUntil -= dt;
+      if (this.hiddenUntil <= 0) {
+        this.pos.set(this.home.x, 0, this.home.z);
+        this.hiddenUntil = 0;
+      }
+      if (full) this.char.group.visible = false;
+      return;
+    }
 
     if (this.stateTimer <= 0) {
       this.schedule(hours);
@@ -143,27 +181,42 @@ export class NPC {
       const d = Math.hypot(dx, dz);
       const dirX = dx / d, dirZ = dz / d;
 
-      const aheadX = this.pos.x + dirX * 1.4;
-      const aheadZ = this.pos.z + dirZ * 1.4;
-      if (collision.isBlocked(aheadX, aheadZ, 0.3)) {
-        if (this._blockedTimer <= 0) {
-          this.heading += this.turnDir * (0.9 + this.rng() * 0.8);
-          this.turnDir *= -1;
-          this._blockedTimer = 0.7;
-        }
-        this._blockedTimer -= dt;
-        const hx = Math.sin(this.heading) * 1.4;
-        const hz = Math.cos(this.heading) * 1.4;
-        this.pos.x += hx * this.speed * 0.5 * dt;
-        this.pos.z += hz * this.speed * 0.5 * dt;
+      if (this._waterDanger(this.pos.x, this.pos.z) > 0.3) {
+        this.heading += Math.PI;
+        this.pos.x += Math.sin(this.heading) * this.speed * dt;
+        this.pos.z += Math.cos(this.heading) * this.speed * dt;
+        this.goal = null;
+        this.state = 'idle';
       } else {
-        this.pos.x += dirX * this.speed * dt;
-        this.pos.z += dirZ * this.speed * dt;
-        this.heading = Math.atan2(dirX, dirZ);
-        this._blockedTimer = 0;
+        const aheadX = this.pos.x + dirX * 1.4;
+        const aheadZ = this.pos.z + dirZ * 1.4;
+        if (collision.isBlocked(aheadX, aheadZ, 0.3)) {
+          if (this._blockedTimer <= 0) {
+            this.heading += this.turnDir * (0.9 + this.rng() * 0.8);
+            this.turnDir *= -1;
+            this._blockedTimer = 0.7;
+          }
+          this._blockedTimer -= dt;
+          const hx = Math.sin(this.heading) * 1.4;
+          const hz = Math.cos(this.heading) * 1.4;
+          this.pos.x += hx * this.speed * 0.5 * dt;
+          this.pos.z += hz * this.speed * 0.5 * dt;
+        } else {
+          this.pos.x += dirX * this.speed * dt;
+          this.pos.z += dirZ * this.speed * dt;
+          this.heading = Math.atan2(dirX, dirZ);
+          this._blockedTimer = 0;
+        }
       }
       this.state = 'walk';
     } else {
+      if (this.goal && dist <= 2.2 && (this.goalType === 'work' || this.goalType === 'study')) {
+        if (Math.random() < 0.35) {
+          this.hiddenUntil = 25 + this.rng() * 60;
+          if (full) this.char.group.visible = false;
+        }
+      }
+      this.goal = null;
       this.state = 'idle';
       if (Math.random() < 0.004) this.heading += (this.rng() - 0.5) * 0.8;
     }

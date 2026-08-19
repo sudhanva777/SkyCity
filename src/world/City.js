@@ -5,7 +5,8 @@ import { Water } from './Water.js';
 import { Nature } from './Nature.js';
 import { Buildings } from './Buildings.js';
 import { Landmarks } from './Landmarks.js';
-import { mulberry32 } from '../core/utils.js';
+import { Ocean } from './Ocean.js';
+import { mulberry32, coastX } from '../core/utils.js';
 
 export const DISTRICTS = [
   { id: 'core', name: 'Civilization Core', cx: 0, cz: 0, r: 320 },
@@ -16,7 +17,10 @@ export const DISTRICTS = [
   { id: 'industrial', name: 'Industrial Automation', cx: 0, cz: 950, r: 480 },
   { id: 'ecological', name: 'Ecological District', cx: -672, cz: 672, r: 500 },
   { id: 'energy', name: 'Energy District', cx: -950, cz: 0, r: 480 },
-  { id: 'orbital', name: 'Orbital Access District', cx: -672, cz: -672, r: 500 }
+  { id: 'orbital', name: 'Orbital Access District', cx: -672, cz: -672, r: 500 },
+  { id: 'beachfront', name: 'Beachfront District', cx: 2380, cz: 300, r: 820 },
+  { id: 'coastal', name: 'Coastal Gardens', cx: 2350, cz: -1150, r: 700 },
+  { id: 'harbor', name: 'Harbor District', cx: 1600, cz: 1700, r: 620 }
 ];
 
 export class City {
@@ -31,6 +35,7 @@ export class City {
     this.nature = new Nature(scene, collision);
     this.buildings = new Buildings(scene, collision);
     this.landmarks = new Landmarks(scene, collision, reg, opts);
+    this.ocean = new Ocean(scene, collision, reg);
     this.districtList = DISTRICTS;
   }
 
@@ -40,6 +45,7 @@ export class City {
     this.buildings.build(DISTRICTS, {});
     this.landmarks.build();
     this.nature.build();
+    this.ocean.build();
     this.spots = this._makeSpots();
     this.routes = this._makeRoutes();
     this.interactables = this.landmarks.interactables;
@@ -50,13 +56,17 @@ export class City {
     const rng = mulberry32(77);
     for (const d of DISTRICTS) {
       const list = [];
-      const n = 8;
+      const n = d.id === 'beachfront' || d.id === 'coastal' ? 14 : 8;
       for (let i = 0; i < n; i++) {
         const ang = rng() * Math.PI * 2;
         const r = rng() * d.r * 0.8;
         const x = d.cx + Math.cos(ang) * r;
         const z = d.cz + Math.sin(ang) * r;
         if (Math.abs(Math.hypot(x, z) - 1350) < 100) continue;
+        if (d.id === 'beachfront' || d.id === 'coastal') {
+          const c = coastX(z);
+          if (x > c - 14) continue;
+        }
         list.push({ x, z, type: i % 3 === 0 ? 'work' : i % 3 === 1 ? 'study' : 'social' });
       }
       spots[d.id] = list;
@@ -69,6 +79,13 @@ export class City {
       { x: 90, z: 90, type: 'social' },
       { x: 0, z: 130, type: 'social' }
     ];
+    spots.beach = [];
+    for (let i = 0; i < 30; i++) {
+      const z = -4600 + rng() * 8800;
+      const c = coastX(z);
+      const x = c - 55 - rng() * 60;
+      spots.beach.push({ x, z, type: 'social' });
+    }
     spots.park = [];
     for (let i = 0; i < 14; i++) {
       const ang = rng() * Math.PI * 2;
@@ -113,9 +130,13 @@ export class City {
 
   placeNameAt(x, z) {
     const d = Math.hypot(x, z);
+    const c = coastX(z);
+    if (x > c - 10) return 'EUTOPIA COASTAL WATERS';
+    if (x > c - 170) return 'BEACHFRONT COAST';
     if (d < 380) return 'CIVILIZATION CORE';
     if (z > 3000) return 'SPACEPORT DISTRICT';
     if (z > 4600) return 'ORBITAL ELEVATOR';
+    if (Math.hypot(x - 2300, z - 1800) < 500) return 'CENTRAL OBSERVATORY';
     let best = null;
     let bd = Infinity;
     for (const dist of DISTRICTS) {
@@ -134,11 +155,16 @@ export class City {
     return this.terrain.heightAt(x, z);
   }
 
+  waterLevelAt(x, z) {
+    return this.ocean.waterLevelAt(x, z);
+  }
+
   update(dt, sim) {
     this.water.update(dt, sim.sky.sunDir, sim.sky.uniforms.uSunCol.value, sim.sky.fogColor, sim.sky.fogColor, 0.00028, sim.time.nightFactor());
     this.nature.update(dt);
     this.roads.update(sim.time.nightFactor());
     this.landmarks.update(performance.now() / 1000, sim.time.nightFactor());
+    this.ocean.update(dt, sim.sky.sunDir, sim.sky.uniforms.uSunCol.value, sim.sky.moonDir, sim.sky.fogColor, sim.sky.fogColor, 0.00028, sim.time.nightFactor());
   }
 
   interactableList() {

@@ -101,4 +101,30 @@ export class CollisionWorld {
     }
     return false;
   }
+
+  sampleVolume(x, y, z, r) {
+    const boxes = this.query(x - r, z - r, x + r, z + r);
+    for (const b of boxes) {
+      const cx = THREE.MathUtils.clamp(x, b.min.x, b.max.x);
+      const cz = THREE.MathUtils.clamp(z, b.min.z, b.max.z);
+      const dx = x - cx, dz = z - cz;
+      if (dx * dx + dz * dz > r * r) continue;
+      if (y < b.min.y - 0.2 || y > b.max.y + 0.2) continue;
+      return b;
+    }
+    return null;
+  }
+
+  heightAt3(x, y, z) {
+    const boxes = this.query(x - 0.6, z - 0.6, x + 0.6, z + 0.6);
+    let best = null;
+    for (const b of boxes) {
+      if (!b.walkable) continue;
+      if (x < b.min.x - 0.05 || x > b.max.x + 0.05) continue;
+      if (z < b.min.z - 0.05 || z > b.max.z + 0.05) continue;
+      if (y < b.min.y - 1.2 || y > b.max.y + 0.6) continue;
+      if (!best || b.max.y > best.max.y) best = b;
+    }
+    return best ? best.max.y : -Infinity;
+  }
 }

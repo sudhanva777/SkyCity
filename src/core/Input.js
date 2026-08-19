@@ -1,5 +1,6 @@
 const PRESS_CODES = new Set([
-  'Space', 'KeyE', 'KeyM', 'Escape', 'KeyR', 'KeyT', 'KeyA', 'KeyH', 'KeyF', 'KeyV'
+  'Space', 'KeyE', 'KeyM', 'Escape', 'KeyR', 'KeyT', 'KeyA', 'KeyH', 'KeyF', 'KeyV',
+  'KeyX', 'KeyQ', 'KeyG', 'KeyB', 'KeyC', 'ControlLeft', 'ControlRight'
 ]);
 
 export class Input {

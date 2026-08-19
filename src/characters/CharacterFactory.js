@@ -67,7 +67,7 @@ export function makeCharacter(opts = {}) {
 
   const anim = { phase: 0, speed: 0 };
 
-  const animate = (dt, speed, elapsed, walking) => {
+  const animate = (dt, speed, elapsed, walking, flying = false, swimming = false) => {
     anim.speed = speed;
     if (walking && speed > 0.3) {
       anim.phase += dt * speed * 4.2;
@@ -77,11 +77,35 @@ export function makeCharacter(opts = {}) {
       parts.armR.rotation.x = s2 * 0.75;
       parts.legL.rotation.x = s2 * 0.7;
       parts.legR.rotation.x = s * 0.7;
+      parts.armL.rotation.z = 0;
+      parts.armR.rotation.z = 0;
       group.position.y = Math.abs(Math.sin(anim.phase)) * 0.08;
+    } else if (flying) {
+      anim.phase += dt * 3.2;
+      const s = Math.sin(anim.phase);
+      parts.armL.rotation.z = -1.35;
+      parts.armR.rotation.z = 1.35;
+      parts.armL.rotation.x = -0.35 + s * 0.12;
+      parts.armR.rotation.x = -0.35 - s * 0.12;
+      parts.legL.rotation.x = s * 0.12;
+      parts.legR.rotation.x = -s * 0.12;
+      group.position.y = Math.abs(Math.sin(anim.phase * 0.8)) * 0.04;
+    } else if (swimming) {
+      anim.phase += dt * 7;
+      const s = Math.sin(anim.phase);
+      parts.armL.rotation.x = -1.2 + s * 0.5;
+      parts.armR.rotation.x = -1.2 - s * 0.5;
+      parts.armL.rotation.z = -0.4;
+      parts.armR.rotation.z = 0.4;
+      parts.legL.rotation.x = -s * 0.8;
+      parts.legR.rotation.x = s * 0.8;
+      group.position.y = Math.abs(s) * 0.06;
     } else {
       const b = Math.sin(elapsed * 2.1) * 0.012;
       parts.armL.rotation.x = b;
       parts.armR.rotation.x = -b;
+      parts.armL.rotation.z = 0;
+      parts.armR.rotation.z = 0;
       parts.legL.rotation.x = 0;
       parts.legR.rotation.x = 0;
       group.position.y = Math.abs(Math.sin(elapsed * 1.6)) * 0.01;

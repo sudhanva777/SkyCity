@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeCanvasTexture, mulberry32, fbm2, smooth, clamp, lerp } from '../core/utils.js';
+import { makeCanvasTexture, mulberry32, fbm2, smooth, clamp, lerp, coastX } from '../core/utils.js';
 
 export class Terrain {
   constructor(scene) {
@@ -131,6 +131,14 @@ export class Terrain {
     const coreD = Math.hypot(x, z);
     if (coreD > 1450 && coreD < 4600) {
       h += (fbm2(x * 0.004, z * 0.004, 3) - 0.5) * 0.5;
+    }
+    const coast = coastX(z);
+    if (x > coast - 70) {
+      const t = smooth(clamp((x - (coast - 70)) / 520, 0, 1));
+      h -= 62 * t;
+    }
+    if (x > coast - 70 && x < coast - 14) {
+      h += 0.35 * (1 - smooth((x - (coast - 70)) / 56));
     }
     return h;
   }

@@ -127,3 +127,7 @@ export function fmtTime(hours) {
   const m = Math.floor((hours % 1) * 60);
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 }
+
+export function coastX(z) {
+  return 2750 + Math.sin(z * 0.0009) * 180 + Math.sin(z * 0.0023) * 90;
+}

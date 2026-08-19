@@ -12,7 +12,12 @@ import { SpaceElevator } from './civilization/SpaceElevator.js';
 import { Spaceport } from './civilization/Spaceport.js';
 import { Player } from './characters/Player.js';
 import { NPCManager } from './characters/NPCManager.js';
+import { RobotSystem } from './characters/RobotSystem.js';
 import { Transit } from './vehicles/Transit.js';
+import { TrafficSystem } from './vehicles/TrafficSystem.js';
+import { FlyingCar } from './vehicles/FlyingCar.js';
+import { Events } from './world/Events.js';
+import { coastX } from './core/utils.js';
 import { HUD } from './ui/HUD.js';
 import { InfoPanel } from './ui/InfoPanel.js';
 import { MapView } from './ui/MapView.js';
@@ -130,6 +135,19 @@ const INFO = {
     note: 'Learning never ends here. Citizens move between work and study their entire lives — civilization optimizes itself through education.',
     barLabel: 'Knowledge Index',
     barVal: 0.97
+  },
+  'info-beachobs': {
+    title: 'BEACH OBSERVATION TOWER',
+    rows: [
+      ['Location', 'EASTERN PROMENADE · PACIFIC RIM'],
+      ['Height', '95 M'],
+      ['View', 'CITY SKYLINE WEST · OPEN OCEAN EAST'],
+      ['Access', 'FIELD LIFT · FREE'],
+      ['Services', 'BISTRO · TIDE CLOCK · NIGHT GLASSES']
+    ],
+    note: 'The eastern edge of Eutopia. By day the sun strikes the sea; by night the city glows behind you while swell lamps blink along the offshore cargo lane.',
+    barLabel: 'Tide',
+    barVal: 0.6
   }
 };
 
@@ -160,7 +178,7 @@ export class App {
     this.camera.position.set(0, 1600, 2200);
 
     this.input = new Input(this.renderer.domElement);
-    this.time = new TimeSystem(12, 8.5);
+    this.time = new TimeSystem(12, 21.5);
     this.collision = new CollisionWorld(90);
     this.settings = { sensitivity: 1, cameraDistance: 6, invertY: false };
     this.audio = new AudioManager();
@@ -179,10 +197,13 @@ export class App {
       weather: null,
       sky: null,
       player: null,
+      vehicle: null,
+      npcs: null,
       ui: {},
       placeName: 'CIVILIZATION CORE',
       nightFactor: () => this.time.nightFactor(),
-      getGround: null
+      getGround: null,
+      waterLevelAt: null
     };
     this.sim.ui.app = this;
 
@@ -221,7 +242,10 @@ export class App {
     this.elevator.build();
 
     this.spaceport = new Spaceport(this.scene, this.collision, this.reg, {
-      onLaunch: () => this.audio.launch()
+      onLaunch: () => {
+        this.audio.launch();
+        if (this.npcs) this.npcs.noteEvent('launch', { x: 0, z: 3400 });
+      }
     });
     this.spaceport.build();
     this.reg.push({ mesh: this.spaceport.tower, label: 'SPACEPORT — [E] INSPECT', action: 'info-spaceport' });
@@ -245,9 +269,24 @@ export class App {
       const t = this.city.groundAt(x, z);
       return w === -Infinity ? t : Math.max(w, t);
     };
+    this.sim.waterLevelAt = (x, z) => this.city.waterLevelAt(x, z);
 
     this.npcs = new NPCManager(this.scene, this.sim, this.city);
-    this.npcs.spawn(this._mobile() ? 90 : 170, this.city.spots);
+    this.npcs.spawn(this._mobile() ? 140 : 420, this.city.spots);
+    this.sim.npcs = this.npcs;
+
+    this.traffic = new TrafficSystem(this.scene, this.sim);
+    this.traffic.build();
+
+    this.cars = [
+      new FlyingCar(this.scene, this.sim, 0, 80, 'CORE AIR TAXI'),
+      new FlyingCar(this.scene, this.sim, coastX(-1200) - 15, -1200, 'BEACH AIR TAXI')
+    ];
+
+    this.robots = new RobotSystem(this.scene, this.sim, this.collision);
+    this.robots.build();
+
+    this.events = new Events(this.scene, this.sim);
 
     this.hud = new HUD(this.sim);
     this.hud.bindMobile(this.input);
@@ -304,19 +343,6 @@ export class App {
 
   _bindKeys() {
     window.addEventListener('keydown', (e) => {
-      if (e.code === 'KeyM') this.map.toggle();
-      if (e.code === 'KeyR') {
-        this.weather.toggleRain();
-      }
-      if (e.code === 'KeyT') {
-        this.time.speed = this.time.speed === 1 ? 8 : this.time.speed === 8 ? 32 : 1;
-        document.getElementById('btn-time').textContent = 'TIME ×' + this.time.speed;
-      }
-      if (e.code === 'KeyA') {
-        this.audio.toggle();
-        document.getElementById('btn-audio').textContent = this.audio.enabled ? 'AUDIO ON' : 'AUDIO OFF';
-      }
-      if (e.code === 'KeyH') this.menu.open();
       if (e.code === 'Escape') {
         if (this.mode === 'observe' || this.mode === 'deck' || this.mode === 'lift') {
           this._exitCinematic();
@@ -327,6 +353,70 @@ export class App {
         }
       }
     });
+  }
+
+  _handleHotkeys() {
+    const input = this.input;
+    if (input.wasPressed('KeyM')) this.map.toggle();
+    if (input.wasPressed('KeyR')) {
+      this.weather.toggleRain();
+      document.getElementById('btn-rain').textContent = this.weather.rain ? 'RAIN ON' : 'RAIN OFF';
+    }
+    if (input.wasPressed('KeyT')) {
+      this.time.speed = this.time.speed === 1 ? 8 : this.time.speed === 8 ? 32 : 1;
+      document.getElementById('btn-time').textContent = 'TIME ×' + this.time.speed;
+    }
+    if (input.wasPressed('KeyA')) {
+      this.audio.toggle();
+      document.getElementById('btn-audio').textContent = this.audio.enabled ? 'AUDIO ON' : 'AUDIO OFF';
+    }
+    if (input.wasPressed('KeyH')) this.menu.open();
+    if (input.wasPressed('KeyG') && this.mode === 'play' && !this.paused) this._toggleVehicle();
+  }
+
+  _toggleVehicle() {
+    const sim = this.sim;
+    if (sim.vehicle) {
+      const car = sim.vehicle;
+      car.exit();
+      sim.vehicle = null;
+      this.player.char.group.visible = true;
+      const back = new THREE.Vector3(
+        -Math.sin(car.yaw) * 4,
+        0,
+        -Math.cos(car.yaw) * 4
+      );
+      this.player.pos.x = car.pos.x + back.x;
+      this.player.pos.z = car.pos.z + back.z;
+      this.player.pos.y = Math.max(this.sim.getGround(this.player.pos.x, this.player.pos.z), 0) + 0.4;
+      this.player.vel.set(0, 0, 0);
+      this.player.yaw = car.yaw + Math.PI;
+      this.player.char.group.position.copy(this.player.pos);
+      this.audio.interact();
+      return;
+    }
+    let nearest = null;
+    let bestD = 8;
+    for (const car of this.cars) {
+      if (car.occupied) continue;
+      const d = car.distanceToPlayer(this.player);
+      if (d < bestD) {
+        bestD = d;
+        nearest = car;
+      }
+    }
+    if (!nearest) return;
+    nearest.enter();
+    sim.vehicle = nearest;
+    this.player.char.group.visible = false;
+    this.player.pos.copy(nearest.pos);
+    this.player.pos.y = nearest.pos.y - 2;
+    this.hud.showHint(null);
+    this.audio.interact();
+  }
+
+  _updateVehicle(dt) {
+    this.sim.vehicle.update(dt, this.input, this.camera);
   }
 
   _exitCinematic() {
@@ -465,7 +555,7 @@ export class App {
   }
 
   _updateInteractions() {
-    if (this.paused || this.mode !== 'play') {
+    if (this.paused || this.mode !== 'play' || this.sim.vehicle) {
       this.hud.showHint(null);
       return;
     }
@@ -483,12 +573,12 @@ export class App {
     }
     if (best) {
       this.hintItem = best;
-      this.hud.showHint('[' + (this._mobile() ? 'E' : 'E') + '] ' + best.label.split(' — ').pop());
+      this.hud.showHint('[F] ' + best.label.split(' — ').pop());
     } else {
       this.hintItem = null;
       this.hud.showHint(null);
     }
-    if (this.input.wasPressed('KeyE') && this.hintItem) {
+    if (this.input.wasPressed('KeyF') && this.hintItem) {
       this.onInteract(this.hintItem.action);
     }
   }
@@ -534,6 +624,9 @@ export class App {
     this.orbital.update(dt, camPos);
     this.transit.update(dt, night);
     this.npcs.update(dt);
+    this.traffic.update(dt, night);
+    this.robots.update(dt);
+    this.events.update(dt, camPos);
 
     sim.placeName = this.city.placeNameAt(sim.player.pos.x, sim.player.pos.z);
 
@@ -542,7 +635,10 @@ export class App {
         this.intro.update(dt);
         break;
       case 'play':
-        if (!this.paused && !this.menu.open_) this.player.update(dt, this.input, this.camera, sim);
+        if (!this.paused && !this.menu.open_) {
+          if (sim.vehicle) this._updateVehicle(dt);
+          else this.player.update(dt, this.input, this.camera, sim);
+        }
         break;
       case 'observe':
         this._updateObserve(dt);
@@ -559,13 +655,21 @@ export class App {
     }
 
     this._updateInteractions();
+    this._handleHotkeys();
     if (this.map.visible) this.map.draw();
     this.hud.update(dt);
 
     const playerPos = sim.player.pos;
     const lakeD = Math.hypot(playerPos.x + 672, playerPos.z - 672) - 235;
     const canalD = Math.abs(Math.hypot(playerPos.x, playerPos.z) - 1350) - 85;
-    this.audio.update(dt, playerPos, Math.min(lakeD, canalD));
+    const coastDist = Math.abs(playerPos.x - coastX(playerPos.z));
+    const wind = sim.vehicle
+      ? Math.min(sim.vehicle.speedKmh / 180, 1)
+      : sim.player.state === 'flight'
+        ? Math.min(Math.hypot(sim.player.vel.x, sim.player.vel.z) / 30, 1)
+        : 0;
+    const surf = Math.max(0, 1 - coastDist / 220);
+    this.audio.update(dt, playerPos, Math.min(lakeD, canalD), wind, surf);
     this.audio.night = night;
 
     this.renderer.render(this.scene, this.camera);

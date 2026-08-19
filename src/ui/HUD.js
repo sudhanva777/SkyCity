@@ -12,6 +12,13 @@ export class HUD {
     this.btnTime = document.getElementById('btn-time');
     this.btnAudio = document.getElementById('btn-audio');
     this.btnHelp = document.getElementById('btn-help');
+    this.flightHud = document.getElementById('flight-hud');
+    this.vehicleHud = document.getElementById('vehicle-hud');
+    this.fhSpeed = document.getElementById('fh-speed');
+    this.fhAlt = document.getElementById('fh-alt');
+    this.vhSpeed = document.getElementById('vh-speed');
+    this.vhAlt = document.getElementById('vh-alt');
+    this.vhEnergy = document.getElementById('vh-energy');
 
     this.btnRain.addEventListener('click', () => {
       sim.weather.toggleRain();
@@ -48,8 +55,13 @@ export class HUD {
       el.addEventListener('pointerleave', up);
     };
     bind('btn-jump', 'Space', true);
-    bind('btn-interact', 'KeyE', true);
+    bind('btn-interact', 'KeyF', true);
     bind('btn-map', 'KeyM', true);
+    bind('btn-fly', 'KeyX', true);
+    bind('btn-flyup', 'KeyQ', true);
+    bind('btn-flydown', 'KeyE', true);
+    bind('btn-boost', 'KeySprint', true);
+    bind('btn-vehicle', 'KeyG', true);
     document.getElementById('btn-sprint').addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -68,6 +80,23 @@ export class HUD {
     this.clock.innerHTML = '<b>DAY ' + t.day + ' · ' + fmtTime(t.hours) + '</b><span>LOCAL SOLAR TIME</span>';
     this.place.textContent = this.sim.placeName;
     this.fps.textContent = Math.round(1 / Math.max(dt, 1e-4)) + ' FPS';
+
+    const player = this.sim.player;
+    if (player && player.state === 'flight') {
+      this.flightHud.style.display = 'block';
+      this.vehicleHud.style.display = 'none';
+      this.fhSpeed.textContent = Math.round(Math.hypot(player.vel.x, player.vel.z) * 3.6) + ' km/h';
+      this.fhAlt.textContent = Math.round(Math.max(player.pos.y, 0)) + ' m';
+    } else if (this.sim.vehicle) {
+      this.flightHud.style.display = 'none';
+      this.vehicleHud.style.display = 'block';
+      this.vhSpeed.textContent = Math.round(this.sim.vehicle.speedKmh) + ' km/h';
+      this.vhAlt.textContent = Math.round(Math.max(this.sim.vehicle.pos.y, 0)) + ' m';
+      this.vhEnergy.textContent = Math.round(this.sim.vehicle.energy) + '%';
+    } else {
+      this.flightHud.style.display = 'none';
+      this.vehicleHud.style.display = 'none';
+    }
   }
 
   showHint(text) {

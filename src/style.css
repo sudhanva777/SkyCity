@@ -24,6 +24,12 @@ html, body {
 
 #fps { top: 14px; right: 18px; font-size: 11px; opacity: .5; }
 
+.stat-hud { top: 14px; right: 60px; text-align: right; font-size: 11px; letter-spacing: .14em; background: rgba(7, 13, 17, .5); border: 1px solid rgba(150, 220, 195, .22); border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(4px); min-width: 170px; }
+.stat-hud .fh-title { font-size: 10px; letter-spacing: .3em; color: #b8f0dd; margin-bottom: 7px; }
+.stat-hud .fh-row { display: flex; justify-content: space-between; gap: 14px; padding: 2px 0; }
+.stat-hud .fh-row span { opacity: .55; }
+.stat-hud .fh-row b { font-weight: 500; color: #e8f6f0; white-space: nowrap; }
+
 #hint { bottom: 30px; left: 50%; transform: translateX(-50%); font-size: 13px; letter-spacing: .12em; padding: 9px 20px; background: rgba(8, 16, 20, .55); border: 1px solid rgba(150, 220, 195, .28); border-radius: 22px; opacity: 0; transition: opacity .35s; backdrop-filter: blur(4px); white-space: nowrap; }
 #hint.on { opacity: 1; }
 
@@ -84,8 +90,8 @@ html, body {
 #touch-ui { position: absolute; inset: 0; z-index: 9; display: none; }
 #joy { position: absolute; left: 26px; bottom: 40px; width: 120px; height: 120px; border-radius: 50%; background: rgba(140, 200, 180, .12); border: 1px solid rgba(160, 220, 200, .3); }
 #joyknob { position: absolute; left: 42px; top: 42px; width: 36px; height: 36px; border-radius: 50%; background: rgba(190, 240, 220, .4); }
-#touch-btns { position: absolute; right: 20px; bottom: 34px; display: grid; grid-template-columns: repeat(2, 72px); gap: 10px; }
-.tbtn { height: 64px; border-radius: 50%; border: 1px solid rgba(160, 220, 200, .35); background: rgba(10, 20, 24, .5); color: #cfe6df; font-size: 10px; letter-spacing: .12em; }
+#touch-btns { position: absolute; right: 14px; bottom: 30px; display: grid; grid-template-columns: repeat(3, 64px); gap: 8px; }
+.tbtn { height: 58px; border-radius: 50%; border: 1px solid rgba(160, 220, 200, .35); background: rgba(10, 20, 24, .5); color: #cfe6df; font-size: 9px; letter-spacing: .1em; }
 
 @media (pointer: coarse) {
   #touch-ui { display: block; }

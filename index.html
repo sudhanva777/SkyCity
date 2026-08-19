@@ -30,6 +30,21 @@
     <div class="hud" id="fps">60 FPS</div>
     <div class="hud" id="hint"></div>
 
+    <div class="hud stat-hud" id="flight-hud">
+      <div class="fh-title">FLIGHT MODE</div>
+      <div class="fh-row"><span>SPEED</span><b id="fh-speed">0 km/h</b></div>
+      <div class="fh-row"><span>ALTITUDE</span><b id="fh-alt">0 m</b></div>
+      <div class="fh-row"><span>CONTROLS</span><b>Q UP · E DOWN · SPACE BOOST</b></div>
+    </div>
+
+    <div class="hud stat-hud" id="vehicle-hud">
+      <div class="fh-title">FLYING VEHICLE</div>
+      <div class="fh-row"><span>SPEED</span><b id="vh-speed">0 km/h</b></div>
+      <div class="fh-row"><span>ALTITUDE</span><b id="vh-alt">0 m</b></div>
+      <div class="fh-row"><span>ENERGY</span><b id="vh-energy">100%</b></div>
+      <div class="fh-row"><span>CONTROLS</span><b>SPACE UP · CTRL DOWN · SHIFT BOOST</b></div>
+    </div>
+
     <div class="hud" id="tools">
       <button id="btn-rain" title="Rain [R]">WEATHER</button>
       <button id="btn-time" title="Time speed [T]">TIME ×1</button>
@@ -62,9 +77,14 @@
       <div id="joy"><div id="joyknob"></div></div>
       <div id="touch-btns">
         <button id="btn-jump" class="tbtn">JUMP</button>
-        <button id="btn-interact" class="tbtn">E</button>
+        <button id="btn-interact" class="tbtn">F</button>
         <button id="btn-sprint" class="tbtn">RUN</button>
         <button id="btn-map" class="tbtn">MAP</button>
+        <button id="btn-fly" class="tbtn">FLY</button>
+        <button id="btn-flyup" class="tbtn">UP</button>
+        <button id="btn-flydown" class="tbtn">DOWN</button>
+        <button id="btn-boost" class="tbtn">BOOST</button>
+        <button id="btn-vehicle" class="tbtn">VEHICLE</button>
       </div>
     </div>
 

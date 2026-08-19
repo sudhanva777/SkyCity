@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { makeCanvasTexture, mergeGeos, mulberry32 } from '../core/utils.js';
+import { makeCanvasTexture, mergeGeos, mulberry32, coastX } from '../core/utils.js';
 
 function unitGeometry(kind) {
   const box = (w, h, d, at = [0, 0, 0]) => ({
@@ -107,23 +107,25 @@ function unitGeometry(kind) {
 function styleTexture(kind) {
   return makeCanvasTexture(256, (ctx, s) => {
     const base = {
-      tower: ['#6d9bc0', '#9ec8e4'],
-      glass: ['#5a8aa8', '#8fbfdc'],
-      ceramic: ['#e8e4da', '#f5f2ea'],
-      garden: ['#e9e6da', '#f7f4ec'],
-      research: ['#37424e', '#4a5a68'],
-      industrial: ['#8b9096', '#a2a7ac'],
-      campus: ['#d9c9a8', '#e8dcc0'],
-      farm: ['#d3ebe4', '#e8f7f0'],
-      energy: ['#949aa2', '#b0b6bc'],
-      culture: ['#e6dcc4', '#f2ead8'],
-      transit: ['#c2cfd6', '#dce8ee'],
-      obelisk: ['#c8ccc8', '#e0e4e0']
-    }[kind] || ['#888888', '#aaaaaa'];
+      tower: ['#4d6a80', '#7fa8c4'],
+      glass: ['#405f74', '#6f96b0'],
+      ceramic: ['#a8a296', '#cfc8b8'],
+      garden: ['#a8a294', '#d0c8b6'],
+      research: ['#26303a', '#3a4a56'],
+      industrial: ['#5c6166', '#777c82'],
+      campus: ['#9d8a68', '#bfa888'],
+      farm: ['#8fbfa8', '#b8d8c4'],
+      energy: ['#666d74', '#878e96'],
+      culture: ['#a89a7e', '#cfbf9c'],
+      transit: ['#8fa0a8', '#b4c6ce'],
+      obelisk: ['#8a908a', '#b4bcb4']
+    }[kind] || ['#5c5c5c', '#808080'];
     const g = ctx.createLinearGradient(0, 0, 0, s);
     g.addColorStop(0, base[0]);
     g.addColorStop(1, base[1]);
     ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    ctx.fillStyle = 'rgba(4,8,14,0.42)';
     ctx.fillRect(0, 0, s, s);
     ctx.strokeStyle = 'rgba(20,30,40,0.18)';
     ctx.lineWidth = 1;
@@ -133,11 +135,15 @@ function styleTexture(kind) {
       ctx.lineTo(s, y);
       ctx.stroke();
     }
+    const win = (x, y, w, h) => {
+      const v = Math.random();
+      ctx.fillStyle = v > 0.72 ? 'rgba(255,244,214,0.95)' : v > 0.28 ? 'rgba(205,232,250,0.6)' : 'rgba(10,16,22,0.85)';
+      ctx.fillRect(x, y, w, h);
+    };
     if (kind === 'tower' || kind === 'glass') {
       for (let y = 8; y < s - 4; y += 22) {
         for (let x = 6; x < s - 4; x += 16) {
-          ctx.fillStyle = Math.random() > 0.25 ? 'rgba(215,240,255,0.55)' : 'rgba(255,255,255,0.9)';
-          ctx.fillRect(x, y, 9, 12);
+          win(x, y, 9, 12);
         }
       }
     } else if (kind === 'research') {
@@ -154,23 +160,22 @@ function styleTexture(kind) {
         ctx.fillRect(Math.random() * s, Math.random() * s, 4, 4);
       }
     } else if (kind === 'garden') {
-      ctx.fillStyle = 'rgba(90,140,90,0.6)';
+      ctx.fillStyle = 'rgba(70,110,70,0.5)';
       for (let y = 0; y < s; y += 34) {
         ctx.fillRect(0, y + 14, s, 10);
       }
       for (let y = 6; y < s; y += 20) {
         for (let x = 6; x < s; x += 18) {
-          ctx.fillStyle = Math.random() > 0.4 ? 'rgba(235,240,235,0.7)' : 'rgba(255,255,255,0.95)';
-          ctx.fillRect(x, y, 8, 11);
+          win(x, y, 8, 11);
         }
       }
     } else if (kind === 'farm') {
-      ctx.fillStyle = 'rgba(70,140,95,0.75)';
+      ctx.fillStyle = 'rgba(50,110,75,0.7)';
       for (let x = 4; x < s; x += 26) {
         ctx.fillRect(x, 0, 10, s);
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
       for (let x = 0; x < s; x += 26) {
+        ctx.fillStyle = 'rgba(220,255,230,0.8)';
         ctx.fillRect(x, 0, 2, s);
       }
       ctx.fillStyle = 'rgba(20,50,40,0.25)';
@@ -193,8 +198,8 @@ function styleTexture(kind) {
     } else if (kind === 'energy') {
       ctx.fillStyle = 'rgba(190,240,255,0.75)';
       ctx.fillRect(s / 2 - 5, 0, 10, s);
-      ctx.fillStyle = 'rgba(255,255,255,0.6)';
       for (let i = 0; i < 8; i++) {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
         ctx.fillRect(10 + Math.random() * (s - 20), 10 + Math.random() * (s - 20), 6, 6);
       }
     } else if (kind === 'culture') {
@@ -209,8 +214,7 @@ function styleTexture(kind) {
     } else if (kind === 'transit') {
       for (let y = 8; y < s - 4; y += 26) {
         for (let x = 6; x < s - 4; x += 18) {
-          ctx.fillStyle = 'rgba(190,230,245,0.5)';
-          ctx.fillRect(x, y, 10, 14);
+          win(x, y, 10, 14);
         }
       }
     } else if (kind === 'campus' || kind === 'ceramic') {
@@ -220,15 +224,13 @@ function styleTexture(kind) {
       }
       for (let y = 14; y < s - 6; y += 24) {
         for (let x = 10; x < s - 6; x += 22) {
-          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(150,180,210,0.4)' : 'rgba(255,255,255,0.7)';
-          ctx.fillRect(x, y, 9, 11);
+          win(x, y, 9, 11);
         }
       }
     } else {
-      ctx.fillStyle = 'rgba(255,255,255,0.5)';
       for (let y = 10; y < s; y += 26) {
         for (let x = 8; x < s; x += 20) {
-          ctx.fillRect(x, y, 9, 12);
+          win(x, y, 9, 12);
         }
       }
     }
@@ -236,25 +238,34 @@ function styleTexture(kind) {
 }
 
 export const STYLES = [
-  { id: 'tower', kind: 'tower', hBase: 90, hVar: 150, wMin: 16, wVar: 22 },
-  { id: 'glass', kind: 'glass', hBase: 70, hVar: 120, wMin: 15, wVar: 20 },
-  { id: 'ceramic', kind: 'ceramic', hBase: 34, hVar: 50, wMin: 20, wVar: 26 },
-  { id: 'garden', kind: 'garden', hBase: 40, hVar: 70, wMin: 16, wVar: 18 },
-  { id: 'research', kind: 'research', hBase: 55, hVar: 80, wMin: 18, wVar: 22 },
-  { id: 'industrial', kind: 'industrial', hBase: 30, hVar: 45, wMin: 26, wVar: 30 },
-  { id: 'campus', kind: 'campus', hBase: 26, hVar: 34, wMin: 22, wVar: 28 },
-  { id: 'farm', kind: 'farm', hBase: 70, hVar: 60, wMin: 12, wVar: 10 },
-  { id: 'energy', kind: 'energy', hBase: 60, hVar: 90, wMin: 9, wVar: 7 },
-  { id: 'culture', kind: 'culture', hBase: 24, hVar: 40, wMin: 24, wVar: 30 },
-  { id: 'transit', kind: 'transit', hBase: 38, hVar: 46, wMin: 22, wVar: 24 },
-  { id: 'obelisk', kind: 'obelisk', hBase: 18, hVar: 12, wMin: 5, wVar: 5 },
-  { id: 'crystal', kind: 'crystal', hBase: 45, hVar: 60, wMin: 12, wVar: 14 },
-  { id: 'ring', kind: 'ring', hBase: 40, hVar: 55, wMin: 13, wVar: 12 },
-  { id: 'capsule', kind: 'capsule', hBase: 48, hVar: 70, wMin: 10, wVar: 9 },
-  { id: 'dome', kind: 'dome', hBase: 20, hVar: 28, wMin: 20, wVar: 22 }
+  { id: 'tower', kind: 'tower', hBase: 120, hVar: 200, wMin: 16, wVar: 22 },
+  { id: 'glass', kind: 'glass', hBase: 95, hVar: 170, wMin: 15, wVar: 20 },
+  { id: 'ceramic', kind: 'ceramic', hBase: 40, hVar: 60, wMin: 20, wVar: 26 },
+  { id: 'garden', kind: 'garden', hBase: 46, hVar: 80, wMin: 16, wVar: 18 },
+  { id: 'research', kind: 'research', hBase: 70, hVar: 100, wMin: 18, wVar: 22 },
+  { id: 'industrial', kind: 'industrial', hBase: 34, hVar: 52, wMin: 26, wVar: 30 },
+  { id: 'campus', kind: 'campus', hBase: 30, hVar: 40, wMin: 22, wVar: 28 },
+  { id: 'farm', kind: 'farm', hBase: 80, hVar: 70, wMin: 12, wVar: 10 },
+  { id: 'energy', kind: 'energy', hBase: 70, hVar: 110, wMin: 9, wVar: 7 },
+  { id: 'culture', kind: 'culture', hBase: 28, hVar: 46, wMin: 24, wVar: 30 },
+  { id: 'transit', kind: 'transit', hBase: 44, hVar: 54, wMin: 22, wVar: 24 },
+  { id: 'obelisk', kind: 'obelisk', hBase: 22, hVar: 14, wMin: 5, wVar: 5 },
+  { id: 'crystal', kind: 'crystal', hBase: 55, hVar: 75, wMin: 12, wVar: 14 },
+  { id: 'ring', kind: 'ring', hBase: 50, hVar: 65, wMin: 13, wVar: 12 },
+  { id: 'capsule', kind: 'capsule', hBase: 58, hVar: 85, wMin: 10, wVar: 9 },
+  { id: 'dome', kind: 'dome', hBase: 24, hVar: 32, wMin: 20, wVar: 22 }
 ];
 
 const TEX_ORDER = ['tower', 'glass', 'ceramic', 'garden', 'research', 'industrial', 'campus', 'farm', 'energy', 'culture', 'transit', 'obelisk', 'crystal', 'ring', 'capsule', 'dome'];
+
+const MEGA_TOWERS = [
+  { x: 330, z: 260, h: 860, w: 46, kind: 'tower', beacon: 0xbfe8ff },
+  { x: -520, z: -280, h: 640, w: 38, kind: 'glass', beacon: 0x9ff0d0 },
+  { x: 1020, z: -560, h: 520, w: 34, kind: 'research', beacon: 0xbfe8ff },
+  { x: 640, z: 900, h: 580, w: 36, kind: 'glass', beacon: 0xffe9c0 },
+  { x: -900, z: 500, h: 480, w: 32, kind: 'tower', beacon: 0xbfe8ff },
+  { x: 2360, z: 620, h: 620, w: 40, kind: 'glass', beacon: 0x9ff0d0 }
+];
 
 export class Buildings {
   constructor(scene, collision) {
@@ -265,7 +276,6 @@ export class Buildings {
   }
 
   build(districts, opts = {}) {
-    const texCache = new Map();
     const rng = opts.rng || mulberry32(555);
     const builds = [];
     for (const style of STYLES) builds.push({ ...style, list: [] });
@@ -274,7 +284,7 @@ export class Buildings {
     const totalWeight = districts.reduce((a, d) => a + (weights[d.id] || 1), 0);
 
     for (const dist of districts) {
-      const count = Math.floor((dist.r * dist.r * 0.0026) * (weights[dist.id] || 1));
+      const count = Math.floor((dist.r * dist.r * 0.0033) * (weights[dist.id] || 1));
       for (let i = 0; i < count; i++) {
         const ang = rng() * Math.PI * 2;
         const rad = 60 + rng() * (dist.r - 60);
@@ -290,50 +300,164 @@ export class Buildings {
             x, z,
             rot: rng() * Math.PI * 2,
             w, d, h,
-            tint: new THREE.Color().setHSL(0.55 + rng() * 0.02, 0.12, 0.62 + rng() * 0.3)
+            tint: new THREE.Color().setHSL(0.55 + rng() * 0.02, 0.12, 0.55 + rng() * 0.38)
           });
         }
       }
     }
 
+    const variants = 2;
     for (const b of builds) {
       if (!b.list.length) continue;
-      let tex = texCache.get(b.kind);
+      const per = Math.ceil(b.list.length / variants);
+      for (let v = 0; v < variants; v++) {
+        const slice = b.list.slice(v * per, (v + 1) * per);
+        if (!slice.length) continue;
+        const tex = styleTexture(b.kind);
+        const mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          emissive: new THREE.Color(0xffffff),
+          emissiveMap: tex,
+          emissiveIntensity: 0,
+          roughness: 0.8,
+          metalness: 0.15
+        });
+        mat.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            '#include <color_fragment>',
+            '#include <color_fragment>\n  emissive *= vColor;'
+          );
+        };
+        const mesh = new THREE.InstancedMesh(unitGeometry(b.kind), mat, slice.length);
+        const m = new THREE.Matrix4();
+        const q = new THREE.Quaternion();
+        const v = new THREE.Vector3();
+        const s = new THREE.Vector3();
+        slice.forEach((bi, idx) => {
+          q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), bi.rot);
+          v.set(bi.x, 0, bi.z);
+          s.set(bi.w, bi.h, bi.d);
+          m.compose(v, q, s);
+          mesh.setMatrixAt(idx, m);
+          mesh.setColorAt(idx, bi.tint);
+          this.collision.addBox(
+            new THREE.Vector3(bi.x - bi.w / 2, 0, bi.z - bi.d / 2),
+            new THREE.Vector3(bi.x + bi.w / 2, bi.h, bi.z + bi.d / 2),
+            false, 'building'
+          );
+        });
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.scene.add(mesh);
+        this.styles.set(b.id + ':' + v, { mesh, mat, emissive: this._emissiveFor(b.kind), phase: mulberry32(b.list.length + v)() * 6.28 });
+      }
+    }
+
+    this._megatowers();
+    this._distantSkyline();
+  }
+
+  _megatowers() {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const v = new THREE.Vector3();
+    const s = new THREE.Vector3();
+    const axis = new THREE.Vector3(0, 1, 0);
+    this.megas = [];
+    const texCache = new Map();
+    MEGA_TOWERS.forEach((t, i) => {
+      const g = new THREE.Group();
+      let tex = texCache.get(t.kind);
       if (!tex) {
-        tex = styleTexture(b.kind);
-        texCache.set(b.kind, tex);
+        tex = styleTexture(t.kind);
+        texCache.set(t.kind, tex);
       }
       const mat = new THREE.MeshStandardMaterial({
         map: tex,
         emissive: new THREE.Color(0xffffff),
         emissiveMap: tex,
         emissiveIntensity: 0,
-        roughness: 0.8,
-        metalness: 0.15
+        roughness: 0.7,
+        metalness: 0.2
       });
-      const mesh = new THREE.InstancedMesh(unitGeometry(b.kind), mat, b.list.length);
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\n  emissive *= vColor;'
+        );
+      };
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(t.w / 2, t.w * 0.62, t.h, 14), mat);
+      body.position.y = t.h / 2;
+      g.add(body);
+      const tier = new THREE.Mesh(new THREE.CylinderGeometry(t.w * 0.62, t.w * 0.66, t.h * 0.06, 12), mat);
+      tier.position.y = t.h * 0.72;
+      g.add(tier);
+      const beacon = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 6), new THREE.MeshBasicMaterial({
+        color: t.beacon, transparent: true, opacity: 0.95, toneMapped: false
+      }));
+      beacon.position.y = t.h + 4;
+      g.add(beacon);
+      const deck = new THREE.Mesh(new THREE.TorusGeometry(t.w * 0.42, 1.4, 6, 20), new THREE.MeshBasicMaterial({
+        color: t.beacon, transparent: true, opacity: 0.7, toneMapped: false
+      }));
+      deck.position.y = t.h * 0.62;
+      deck.rotation.x = Math.PI / 2;
+      g.add(deck);
+      q.setFromAxisAngle(axis, i * 0.8);
+      g.position.set(t.x, 0, t.z);
+      g.quaternion.copy(q);
+      this.scene.add(g);
+      this.collision.addBox(
+        new THREE.Vector3(t.x - t.w * 0.7, 0, t.z - t.w * 0.7),
+        new THREE.Vector3(t.x + t.w * 0.7, t.h, t.z + t.w * 0.7),
+        false, 'megatower'
+      );
+      this.megas.push({ group: g, beacon: beacon.material, deck: deck.material, phase: i * 1.3 });
+    });
+  }
+
+  _distantSkyline() {
+    const rng = mulberry32(4444);
+    const geos = [
+      unitGeometry('tower'),
+      unitGeometry('block'),
+      unitGeometry('obelisk')
+    ];
+    this.distant = [];
+    geos.forEach((geo, gi) => {
+      const n = gi === 2 ? 90 : 130;
+      const mat = new THREE.MeshLambertMaterial({ color: 0x141b26 });
+      const mesh = new THREE.InstancedMesh(geo, mat, n);
       const m = new THREE.Matrix4();
       const q = new THREE.Quaternion();
       const v = new THREE.Vector3();
       const s = new THREE.Vector3();
-      b.list.forEach((bi, idx) => {
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), bi.rot);
-        v.set(bi.x, 0, bi.z);
-        s.set(bi.w, bi.h, bi.d);
+      let placed = 0;
+      let guard = 0;
+      while (placed < n && guard++ < n * 30) {
+        const ang = rng() * Math.PI * 2;
+        const r = 3100 + rng() * 1900;
+        const x = Math.cos(ang) * r;
+        const z = Math.sin(ang) * r;
+        if (x > coastX(z) - 30) continue;
+        if (this.collision.isBlocked(x, z, 20)) continue;
+        const h = gi === 0 ? 140 + rng() * 320 : gi === 1 ? 60 + rng() * 140 : 160 + rng() * 260;
+        const w = gi === 0 ? 26 + rng() * 24 : gi === 1 ? 40 + rng() * 40 : 10 + rng() * 8;
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rng() * 6.28);
+        v.set(x, 0, z);
+        s.set(w, h, w * (0.7 + rng() * 0.6));
         m.compose(v, q, s);
-        mesh.setMatrixAt(idx, m);
-        mesh.setColorAt(idx, bi.tint);
+        mesh.setMatrixAt(placed, m);
         this.collision.addBox(
-          new THREE.Vector3(bi.x - bi.w / 2, 0, bi.z - bi.d / 2),
-          new THREE.Vector3(bi.x + bi.w / 2, bi.h, bi.z + bi.d / 2),
-          false, 'building'
+          new THREE.Vector3(x - w, 0, z - w),
+          new THREE.Vector3(x + w, h, z + w),
+          false, 'distant'
         );
-      });
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+        placed++;
+      }
       this.scene.add(mesh);
-      this.styles.set(b.id, { mesh, mat, geo: unitGeometry(b.kind), emissive: this._emissiveFor(b.kind) });
-    }
+      this.distant.push(mesh);
+    });
   }
 
   _emissiveFor(kind) {
@@ -359,7 +483,9 @@ export class Buildings {
       industrial: ['industrial', 'industrial', 'crystal'],
       ecological: ['garden', 'dome', 'ceramic'],
       energy: ['energy', 'ring', 'industrial'],
-      orbital: ['transit', 'capsule', 'crystal', 'ring']
+      orbital: ['transit', 'capsule', 'crystal', 'ring'],
+      beachfront: ['glass', 'tower', 'garden', 'ceramic', 'dome'],
+      coastal: ['garden', 'dome', 'glass', 'transit']
     };
     const list = weights[dist.id] || ['block'];
     const picked = list[Math.floor(rng() * list.length)];
@@ -371,11 +497,15 @@ export class Buildings {
   _reject(x, z) {
     const d = Math.hypot(x, z);
     if (d < 160) return true;
-    if (d > 1650) return true;
+    if (d > 3100) return true;
     if (Math.abs(d - 1350) < 100) return true;
+    if (x > coastX(z) - 30) return true;
+    const cx = coastX(z);
+    if (x > cx - 140 && x < cx - 90) return true;
     if (Math.hypot(x + 672, z - 672) < 258) return true;
     if (Math.hypot(x - 2300, z - 1800) < 520) return true;
-    for (const s of [[-290, -242, 130], [420, -330, 120], [-602, 214, 90], [672, -672, 240], [-540, -560, 140], [0, 62, 30]]) {
+    if (Math.hypot(x - (coastX(420) - 155), z - 420) < 60) return true;
+    for (const s of [[-290, -242, 130], [420, -330, 120], [-602, 214, 90], [672, -672, 240], [-540, -560, 140], [0, 62, 30], [2300, 1800, 100]]) {
       if (Math.hypot(x - s[0], z - s[1]) < s[2]) return true;
     }
     const g = 150;
@@ -391,9 +521,16 @@ export class Buildings {
     return false;
   }
 
-  updateNight(night) {
+  updateNight(night, t = 0) {
     for (const st of this.styles.values()) {
-      st.mat.emissiveIntensity = night * st.emissive;
+      const pulse = 1 + Math.sin(t * 0.7 + st.phase) * 0.05;
+      st.mat.emissiveIntensity = night * st.emissive * pulse;
+    }
+    if (this.megas) {
+      for (const mg of this.megas) {
+        mg.beacon.opacity = 0.55 + Math.sin(t * 2.2 + mg.phase) * 0.4;
+        mg.deck.opacity = 0.45 + night * 0.35 + Math.sin(t * 1.6 + mg.phase) * 0.15;
+      }
     }
   }
 

@@ -24,6 +24,9 @@ export class AudioManager {
 
       this._makeNoiseSource(0.6, 220, 2.5, 0.07);
       this._makeNoiseSource(1.8, 90, 1.5, 0.035);
+      this._makeNoiseSource(0, 300, 1.2, 0.08);
+      this.wind = this._makeNoiseSource(0, 450, 1.1, 0);
+      this.surf = this._makeNoiseSource(0.4, 240, 0.7, 0);
     } catch (e) {
       this.initialized = false;
     }
@@ -106,6 +109,23 @@ export class AudioManager {
     this._chirp(220 + Math.random() * 120, 80, 0.09, heavy ? 0.06 : 0.035, 0);
   }
 
+  flightToggle() {
+    if (!this.initialized || !this.enabled) return;
+    this._swoosh(300, 900, 0.9, 0.05);
+    this._chirp(140, 90, 0.7, 0.04, 0);
+  }
+
+  land() {
+    if (!this.initialized || !this.enabled) return;
+    this._chirp(120, 55, 0.3, 0.07, 0);
+  }
+
+  vehicleRev() {
+    if (!this.initialized || !this.enabled) return;
+    this._chirp(90, 140, 0.5, 0.045, 0);
+    this._swoosh(200, 400, 0.6, 0.04);
+  }
+
   interact() {
     if (!this.initialized || !this.enabled) return;
     this._chirp(620, 880, 0.16, 0.03, 0);
@@ -123,8 +143,10 @@ export class AudioManager {
     setTimeout(() => this._chirp(660, 880, 1.1, 0.02, 0.1), 350);
   }
 
-  update(dt, playerPos, waterDist) {
+  update(dt, playerPos, waterDist, wind = 0, surf = 0) {
     if (!this.initialized || !this.enabled || !this.ctx) return;
+    if (this.wind) this.wind.gain.gain.value = wind * 0.14;
+    if (this.surf) this.surf.gain.gain.value = surf * 0.16;
     const now = performance.now() / 1000;
     if (now - this._last < 0.5) return;
     this._last = now;
