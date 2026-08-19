@@ -104,6 +104,22 @@ export class AudioManager {
     return this.enabled;
   }
 
+  dispose() {
+    this.enabled = false;
+    this.initialized = false;
+    if (this.wind) this.wind.gain.gain.value = 0;
+    if (this.surf) this.surf.gain.gain.value = 0;
+    try {
+      if (this.ctx) this.ctx.close();
+    } catch (e) {
+      console.error(e);
+    }
+    this.ctx = null;
+    this.master = null;
+    this.wind = null;
+    this.surf = null;
+  }
+
   footstep(heavy) {
     if (!this.initialized || !this.enabled) return;
     this._chirp(220 + Math.random() * 120, 80, 0.09, heavy ? 0.06 : 0.035, 0);

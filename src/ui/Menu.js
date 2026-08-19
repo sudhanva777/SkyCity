@@ -40,11 +40,13 @@ export class Menu {
   open() {
     this.open_ = true;
     this.el.classList.remove('hidden');
+    if (this.sim.world) this.sim.world.pause();
   }
 
   close() {
     this.open_ = false;
     this.el.classList.add('hidden');
+    if (this.sim.world) this.sim.world.resume();
   }
 
   toggle() {
