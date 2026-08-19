@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NPC } from './NPC.js';
-import { mulberry32, makeCanvasTexture } from '../core/utils.js';
+import { mulberry32, makeCanvasTexture, coastX } from '../core/utils.js';
 
 export class NPCManager {
   constructor(scene, sim, city) {

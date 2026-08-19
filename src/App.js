@@ -152,18 +152,26 @@ const INFO = {
 };
 
 export class App {
-  constructor(container, onReady) {
+  constructor(container, onReady, onProgress) {
     this.container = container;
     this.mode = 'intro';
     this.paused = false;
     this.observeZoom = 3;
     this.elapsed = 0;
     this.ready = onReady;
+    this._progress = onProgress || (() => {});
 
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: !this._mobile(),
-      powerPreference: 'high-performance'
-    });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: !this._mobile(),
+        powerPreference: 'high-performance'
+      });
+    } catch (e) {
+      console.error('[BOOT] WebGL initialization failed:', e);
+      throw new Error('WebGL is not available. Enable hardware acceleration or use a WebGL-capable browser.');
+    }
+    this.renderer = renderer;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this._mobile() ? 1.5 : 2));
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.shadowMap.enabled = true;
@@ -231,9 +239,13 @@ export class App {
 
     this.reg = [];
 
+    this._progress(0.18, 'RENDERER READY — BUILDING WORLD');
+
     this.city = new City(this.scene, this.collision, this.reg, {});
     this.city.build();
     this.landmarks = this.city.landmarks;
+
+    this._progress(0.34, 'CITY DISTRICTS ONLINE');
 
     this.energy = new EnergySystem(this.scene, this.collision, this.reg);
     this.energy.build();
@@ -253,12 +265,16 @@ export class App {
     this.transit = new Transit(this.scene);
     this.transit.build(this.city.routes);
 
+    this._progress(0.48, 'TRANSIT GRID ACTIVE');
+
     this.weather = new Weather(this.scene);
     this.weather.build();
     this.sim.weather = this.weather;
 
     this.swarm = new DysonSwarm(this.scene, {});
     this.orbital = new OrbitalSystem(this.scene);
+
+    this._progress(0.62, 'PLAYER AVATAR ONLINE');
 
     this.player = new Player(this.scene, this.sim);
     this.player.spawn(0, 130);
@@ -275,6 +291,8 @@ export class App {
     this.npcs.spawn(this._mobile() ? 140 : 420, this.city.spots);
     this.sim.npcs = this.npcs;
 
+    this._progress(0.78, 'POPULATING CITIZENS');
+
     this.traffic = new TrafficSystem(this.scene, this.sim);
     this.traffic.build();
 
@@ -287,6 +305,8 @@ export class App {
     this.robots.build();
 
     this.events = new Events(this.scene, this.sim);
+
+    this._progress(0.9, 'AUTOMATION SYSTEMS DEPLOYED');
 
     this.hud = new HUD(this.sim);
     this.hud.bindMobile(this.input);
@@ -322,6 +342,7 @@ export class App {
 
     this._bindKeys();
     this._last = performance.now();
+    this._progress(0.97, 'INTERFACE READY');
     if (this.ready) this.ready();
 
     requestAnimationFrame((t) => this._loop(t));

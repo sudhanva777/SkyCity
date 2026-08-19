@@ -323,21 +323,22 @@ export class Buildings {
           metalness: 0.15
         });
         mat.onBeforeCompile = (shader) => {
+          if (!shader.fragmentShader.includes('USE_INSTANCING_COLOR')) return;
           shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <color_fragment>',
-            '#include <color_fragment>\n  emissive *= vColor;'
+            'vec3 totalEmissiveRadiance = getTotalEmissiveRadiance();',
+            'vec3 totalEmissiveRadiance = getTotalEmissiveRadiance() * vColor;'
           );
         };
         const mesh = new THREE.InstancedMesh(unitGeometry(b.kind), mat, slice.length);
         const m = new THREE.Matrix4();
         const q = new THREE.Quaternion();
-        const v = new THREE.Vector3();
+        const tv = new THREE.Vector3();
         const s = new THREE.Vector3();
         slice.forEach((bi, idx) => {
           q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), bi.rot);
-          v.set(bi.x, 0, bi.z);
+          tv.set(bi.x, 0, bi.z);
           s.set(bi.w, bi.h, bi.d);
-          m.compose(v, q, s);
+          m.compose(tv, q, s);
           mesh.setMatrixAt(idx, m);
           mesh.setColorAt(idx, bi.tint);
           this.collision.addBox(
@@ -380,12 +381,6 @@ export class Buildings {
         roughness: 0.7,
         metalness: 0.2
       });
-      mat.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <color_fragment>',
-          '#include <color_fragment>\n  emissive *= vColor;'
-        );
-      };
       const body = new THREE.Mesh(new THREE.CylinderGeometry(t.w / 2, t.w * 0.62, t.h, 14), mat);
       body.position.y = t.h / 2;
       g.add(body);
@@ -485,12 +480,16 @@ export class Buildings {
       energy: ['energy', 'ring', 'industrial'],
       orbital: ['transit', 'capsule', 'crystal', 'ring'],
       beachfront: ['glass', 'tower', 'garden', 'ceramic', 'dome'],
-      coastal: ['garden', 'dome', 'glass', 'transit']
+      coastal: ['garden', 'dome', 'glass', 'transit'],
+      harbor: ['industrial', 'industrial', 'transit', 'crystal', 'ceramic']
     };
-    const list = weights[dist.id] || ['block'];
+    const list = weights[dist.id] || ['ceramic'];
     const picked = list[Math.floor(rng() * list.length)];
     const found = STYLES.find((s) => s.id === picked);
-    if (!found) throw new Error('_pickStyle failed: dist=' + dist.id + ' picked=' + picked);
+    if (!found) {
+      console.error('[BUILDINGS] Unknown style "' + picked + '" for district "' + dist.id + '" — falling back to "tower"');
+      return STYLES.find((s) => s.id === 'tower') || STYLES[0];
+    }
     return found;
   }
 

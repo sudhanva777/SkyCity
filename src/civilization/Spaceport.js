@@ -104,9 +104,9 @@ export class Spaceport {
     const glowMat = new THREE.MeshBasicMaterial({
       color: 0x9fd8ff, transparent: true, opacity: 0.95, toneMapped: false
     });
-    this.engineGlow = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 0.2, 7, 8), glowMat);
-    this.engineGlow.position.y = 1.5;
-    g.add(this.engineGlow);
+    const engineGlow = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 0.2, 7, 8), glowMat);
+    engineGlow.position.y = 1.5;
+    g.add(engineGlow);
     const rings = new THREE.Mesh(new THREE.TorusGeometry(7, 0.8, 4, 14), darkTint());
     rings.rotation.x = Math.PI / 2;
     rings.position.y = 13;
@@ -127,6 +127,7 @@ export class Spaceport {
     this.ships.push({
       group: g,
       trail,
+      engineGlow,
       t: startPhase,
       speed,
       state: index === 0 ? 'launch' : 'arrive',
